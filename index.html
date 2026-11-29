@@ -5840,12 +5840,30 @@ function viewDocs() {
 }
 
 function expPendingSection() {
-  const pend = [...S.expenses.values()].filter(isPending).sort((a, b) => (b.createdAt || b.updatedAt || '').localeCompare(a.createdAt || a.updatedAt || ''));
+  const pend = [...S.expenses.values()].filter(isPending).filter(e => expMatch(e, S.expQ)).sort((a, b) => (b.createdAt || b.updatedAt || '').localeCompare(a.createdAt || a.updatedAt || ''));
   if (!pend.length) return '';
   return `<div class="panel" style="margin-bottom:16px">
     <div class="panel-pad" style="padding-bottom:6px"><h3 style="margin:0">Dépenses à trier (${pend.length})</h3></div>
     <div class="list">${pend.map(expItem).join('')}</div>
   </div>`;
+}
+/* recherche dans les dépenses (Dépenses, À compléter, À trier) : fournisseur, description, catégorie, montant */
+const expNorm = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function expAmountHit(q, amounts) {
+  const n = String(q).replace(/[\s$  ]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{0,2})?$/.test(n)) return false;
+  return amounts.some(a => { const f = Math.abs(r2(parseNum(a))).toFixed(2); return n.includes('.') ? f.startsWith(n) : f.split('.')[0] === n; });
+}
+function expSearch(q, texts, amounts) {
+  q = String(q || '').trim(); if (!q) return true;
+  if (expAmountHit(q, amounts)) return true;
+  const hay = expNorm(texts.concat(amounts.map(a => money(a))).join(' '));
+  return expNorm(q).split(/\s+/).every(w => hay.includes(w));
+}
+const expMatch = (e, q) => expSearch(q, [e.vendor, e.desc, e.mandate, e.name, e.projectId && S.projects.get(e.projectId)?.name, catOf(e.cat).label, S.freelancers.get(e.freelancerId)?.name], [e.total]);
+const triMatch = (t, q) => expSearch(q, [t.m, t.note, catOf(t.cat).label, (t.tx || []).map(x => x.s).join(' ')], [t.tot, ...(t.tx || []).map(x => x.a)]);
+function expSearchBox(label) {
+  return `<div class="filters"><input type="search" id="expQ" data-input="expQ" placeholder="${esc(label || 'Chercher un fournisseur, une description, une catégorie, un montant…')}" value="${esc(S.expQ)}" aria-label="Rechercher dans les dépenses"></div>`;
 }
 function viewExp() {
   if (S.expMode === 'tri') return viewTri();
@@ -5855,7 +5873,7 @@ function viewExp() {
   if (S.expNoRec) list = list.filter(e => !e.receiptId);
   if (S.expPending) list = list.filter(isPending);
   if (S.expPay) list = list.filter(e => (PAYV[e.payVia] ? e.payVia : 'none') === S.expPay);
-  if (S.expQ) { const q = S.expQ.toLowerCase(); list = list.filter(e => [e.vendor, e.desc, e.mandate, e.projectId && S.projects.get(e.projectId)?.name, catOf(e.cat).label, S.freelancers.get(e.freelancerId)?.name].join(' ').toLowerCase().includes(q)); }
+  if (S.expQ.trim()) list = list.filter(e => expMatch(e, S.expQ));
   list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const groups = {}; for (const e of list) (groups[e.date.slice(0, 7)] ||= []).push(e);
   const usedCats = [...new Set(expensesIn(S.year).map(e => e.cat))];
@@ -5866,7 +5884,7 @@ function viewExp() {
   </div>
   <div class="filters">
     <select data-change="expPay" aria-label="Payé par"><option value="">Tous les paiements</option>${PAY_VIA.map(([k, l]) => `<option value="${k}" ${S.expPay === k ? 'selected' : ''}>${l}</option>`).join('')}<option value="none" ${S.expPay === 'none' ? 'selected' : ''}>Non précisé</option></select>
-    <input type="search" id="expQ" data-input="expQ" placeholder="Chercher un fournisseur, un mandat…" value="${esc(S.expQ)}" aria-label="Rechercher">
+    <input type="search" id="expQ" data-input="expQ" placeholder="Chercher un fournisseur, une description, une catégorie, un montant…" value="${esc(S.expQ)}" aria-label="Rechercher dans les dépenses">
     <select id="expCat" data-change="expCat" aria-label="Catégorie">
       <option value="all">Toutes les catégories</option>
       ${CATS.filter(c => usedCats.includes(c.id)).map(c => `<option value="${c.id}" ${S.expCat === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
@@ -7062,18 +7080,19 @@ function expTabs() {
   </div>`;
 }
 function viewExpCompleter() {
-  const list = [...S.expenses.values()].filter(e => e.status === 'a_completer').sort((a, b) => (b.createdAt || b.updatedAt || '').localeCompare(a.createdAt || a.updatedAt || ''));
+  const allC = [...S.expenses.values()].filter(e => e.status === 'a_completer'), list = allC.filter(e => expMatch(e, S.expQ)).sort((a, b) => (b.createdAt || b.updatedAt || '').localeCompare(a.createdAt || a.updatedAt || ''));
   return `${expTabs()}
   <div class="section-head">
-    <div><h2>Dépenses à compléter (${list.length})</h2><p class="muted small" style="margin:4px 0 0;max-width:64ch">Reçus rapides ou dépenses créées sans tous les détails. Touche une dépense pour ajouter le fournisseur, la catégorie et le montant.</p></div>
+    <div><h2>Dépenses à compléter (${allC.length})</h2><p class="muted small" style="margin:4px 0 0;max-width:64ch">Reçus rapides ou dépenses créées sans tous les détails. Touche une dépense pour ajouter le fournisseur, la catégorie et le montant.</p></div>
   </div>
+  ${allC.length ? expSearchBox() : ''}
   <div class="panel"><div class="list">
-    ${list.length ? list.map(expItem).join('') : '<div class="empty">Tout est complété.</div>'}
+    ${list.length ? list.map(expItem).join('') : `<div class="empty">${allC.length ? 'Aucune dépense à compléter pour cette recherche.' : 'Tout est complété.'}</div>`}
   </div></div>`;
 }
 function viewTri() {
   const all = [...S.tri.values()].sort((a, b) => (a.order || 0) - (b.order || 0));
-  const list = S.triFilter === 'todo' ? all.filter(t => !t.choice) : all;
+  const list = (S.triFilter === 'todo' ? all.filter(t => !t.choice) : all).filter(t => triMatch(t, S.expQ));
   const done = all.length - all.filter(t => !t.choice).length;
   const groupLabel = { pro: 'Probablement pro', auto: 'Véhicule (70 %)', maison: 'Maison et télécom', question: 'À toi de dire', perso: 'Probablement perso' };
   let lastG = '';
@@ -7086,6 +7105,7 @@ function viewTri() {
       <button data-action="tri-filter" data-f="all" aria-pressed="${S.triFilter !== 'todo'}">Tout (${done}/${all.length} faits)</button>
     </div>
   </div>
+  ${all.length ? expSearchBox('Chercher un commerce, une description, une catégorie, un montant…') : ''}
   <div class="panel"><div class="list">
     ${list.length ? list.map(t => {
       const head = t.group !== lastG ? `<div class="month-head"><span>${groupLabel[t.group] || ''}</span><span></span></div>` : ''; lastG = t.group;
@@ -7099,7 +7119,7 @@ function viewTri() {
         </div>
         <div class="tri-btns">${TRI_CHOICES.map(([v, l]) => `<button class="btn ${t.choice === v ? 'on' : ''}" data-action="tri-choice" data-id="${esc(t.id)}" data-v="${v}" aria-pressed="${t.choice === v}">${l}</button>`).join('')}</div>
       </div>`;
-    }).join('') : `<div class="empty">${all.length ? 'Tout est trié. Touche « Mettre à jour les dépenses » pour créer celles de tes choix.' : 'Rien à trier pour l\'instant.'}</div>`}
+    }).join('') : `<div class="empty">${S.expQ.trim() && all.length ? 'Rien à trier pour cette recherche.' : all.length ? 'Tout est trié. Touche « Mettre à jour les dépenses » pour créer celles de tes choix.' : 'Rien à trier pour l\'instant.'}</div>`}
   </div></div>`;
 }
 function triWanted(t) {
