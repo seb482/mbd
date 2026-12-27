@@ -38,3 +38,11 @@ pas d'audit technique du site (l'app en a déjà un).
 ## À vérifier en premier
 Un essai manuel complet avant de programmer la tâche : la session planifiée doit
 pouvoir utiliser Composio et écrire dans la base de l'app.
+
+## Révision (Composio payant écarté)
+Aucune dépense : la méthode devient un combiné.
+- **Recherche Claude**, chaque lundi : chaque question est cherchée telle quelle sur le web ;
+  résultats dans `visibilite/ia_claude`.
+- **ChatGPT, Perplexity, mode IA de Google** : réponses collées à la main dans l'app
+  (fenêtre privée, sans connexion), détection automatique du nom et du site.
+- Concurrents non extraits des réponses collées.
