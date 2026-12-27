@@ -67,7 +67,7 @@ function visIaPanel(doc, auto) {
 
   const choix = (typeof S !== 'undefined' && S.visiaColle) || {};
   const option = (v, nom, sel) => '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(nom) + '</option>';
-  const coller = !questions.length ? '' : '<details' + (choix.q ? ' open' : '') + ' style="margin-top:10px"><summary class="muted small">Coller une réponse de ChatGPT, Perplexity ou Google</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><p class="muted small" style="margin:0">Pour ne pas fausser la mesure, pose la question dans une fenêtre privée sans te connecter, une nouvelle discussion à chaque fois.</p>' +
+  const coller = !questions.length ? '' : '<details open style="margin-top:10px"><summary class="muted small">Coller une réponse de ChatGPT, Perplexity ou Google</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><p class="muted small" style="margin:0">Pour ne pas fausser la mesure, pose la question dans une fenêtre privée sans te connecter, une nouvelle discussion à chaque fois.</p>' +
     '<select id="vis_ia_e" aria-label="IA">' + VIS_IA.filter(([e]) => e !== 'claude').map(([e, nom]) => option(e, nom, choix.e)).join('') + '</select>' +
     '<select id="vis_ia_sel" aria-label="Question">' + questions.map(q => option(q.id, q.text, choix.q)).join('') + '</select>' +
     '<button type="button" class="btn" data-action="vis-ia-copie">Copier la question</button>' +
