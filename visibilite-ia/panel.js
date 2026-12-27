@@ -51,8 +51,19 @@ function visIaPanel(doc) {
   };
 
   return '<div class="panel panel-pad" style="margin-bottom:16px"><h3 style="margin:0 0 6px">Réponses des IA</h3>' + tuiles +
-    '<details' + (last ? '' : ' open') + ' style="margin-top:10px"><summary class="muted small">Questions de clients (' + questions.length + ')</summary>' + questions.map(detail).join('') +
+    '<details' + (!last || (typeof S !== 'undefined' && S.visiaOpen) ? ' open' : '') + ' style="margin-top:10px"><summary class="muted small">Questions de clients (' + questions.length + ')</summary>' + questions.map(detail).join('') +
     '<div style="display:flex;gap:8px;margin-top:10px"><input id="vis_ia_q" type="text" maxlength="300" placeholder="Ajouter une question qu’un client poserait" style="flex:1;min-width:0"><button type="button" class="btn" data-action="vis-ia-add">Ajouter</button></div></details></div>';
+}
+async function visIaQuestions(a, id) {
+  if (!S.visia) return toast('Les données ne sont pas encore chargées. Réessaie dans un instant.');
+  let questions = visIaArr(S.visia.questions);
+  if (a === 'vis-ia-add') {
+    const text = (($('#vis_ia_q') || {}).value || '').trim();
+    if (!text) return;
+    questions = questions.concat({ id: 'q' + Date.now(), text });
+  } else questions = questions.filter(q => q.id !== id);
+  S.visiaOpen = true;
+  await save('visibilite/ia', { ...S.visia, questions });
 }
 /* IA:fin */
 if (typeof module !== 'undefined') module.exports = { visIaNomme, visIaSite, visIaTotaux, visIaAjoute, visIaPanel };
