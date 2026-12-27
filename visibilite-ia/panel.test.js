@@ -24,7 +24,7 @@ test('site', () => {
 
 test('panne : non mesurée, jamais non nommé', () => {
   const r = [row('chatgpt'), row('aimode', { ok: false, nomme: false })];
-  assert.deepEqual(visIaTotaux(r), { claude: [0, 0], chatgpt: [1, 1], perplexity: [0, 0], aimode: [0, 0] });
+  assert.deepEqual(visIaTotaux(r), { claude: [0, 0], chatgpt: [1, 1], perplexity: [0, 0], gemini: [0, 0], aimode: [0, 0] });
   const html = visIaPanel({ questions: Q, runs: visIaAjoute([], { d: '2026-12-28', r }) });
   assert.match(html, /non mesurée/);
   assert.doesNotMatch(html, /0 \/ 0/);
